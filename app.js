@@ -270,7 +270,7 @@ function paint() {
 document.addEventListener('click', (e) => {
   if (e.target.closest('#lang-btn, #lang-btn-top')) { state.lang = state.lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('dash-lang', state.lang); applyLang(); paint(); return; }
   const nav = e.target.closest('.nav-item');
-  if (nav) { state.screen = nav.dataset.screen; state.project = null; paint(); $('#screen').focus(); return; }
+  if (nav) { state.screen = nav.dataset.screen; state.project = null; paint(); $('#screen').focus({ preventScroll: true }); window.scrollTo(0, 0); return; }
   const proj = e.target.closest('[data-project]');
   if (proj) { state.screen = 'projects'; state.project = proj.dataset.project; paint(); return; }
   if (e.target.id === 'back-projects') { state.project = null; paint(); return; }
@@ -326,7 +326,7 @@ function openMore() {
     <button class="btn ghost" id="close-sheet">${esc(t('close'))}</button>`;
   $('#sheet').hidden = false;
   $('#sheet-body').querySelectorAll('[data-more]').forEach((b) => b.addEventListener('click', () => {
-    state.screen = b.dataset.more; state.project = null; $('#sheet').hidden = true; paint();
+    state.screen = b.dataset.more; state.project = null; $('#sheet').hidden = true; paint(); window.scrollTo(0, 0);
   }));
 }
 
