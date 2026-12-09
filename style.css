@@ -29,7 +29,7 @@ button,input{font-family:inherit}
 .topbar-sub{color:var(--dim);font-size:12px;margin:2px 0 0}
 .icon-btn{background:var(--card);border:1px solid var(--line);color:var(--txt);width:40px;height:40px;border-radius:12px;font-size:20px;line-height:1}
 .stale{margin:0 16px 10px;padding:10px 12px;border-radius:12px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#fde68a;font-size:13px}
-.screen{padding:0 16px 8px;outline:none}
+.screen{padding:0 16px 8px;outline:none;scroll-margin-top:78px}
 .topbar-actions{display:flex;align-items:center;gap:8px}
 .lang-btn{width:auto;min-width:46px;padding:0 10px;font-size:14px;font-weight:800;letter-spacing:.6px;color:var(--green)}
 .lang-lock{position:fixed;top:14px;inset-inline-end:14px;background:var(--card);border:1px solid var(--line);color:var(--green);border-radius:12px;min-width:52px;height:38px;font-size:13px;font-weight:800;letter-spacing:.6px}
