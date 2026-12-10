@@ -233,6 +233,7 @@ function screenDist() {
     const bits = [];
     if (c.v) bits.push(`${c.v} ${esc(L.views)}`);
     if (c.t) bits.push(esc(c.t));
+    if (!c.v) bits.push(state.lang === 'en' ? 'views not recorded' : 'المشاهدات مش مسجّلة');
     return `<p class="pmeta"><b style="color:#34d399">${name}: ✓</b> ${bits.join(' · ')}</p>`;
   };
   return `<h2 class="sec">${esc(L.title)} · ${ARD(d.shorts.length)}</h2>
