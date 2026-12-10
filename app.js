@@ -11,7 +11,7 @@ const OPEN = ['needs', 'running', 'outside', 'verify'];
 const HOUR = 36e5;
 
 const state = {
-  rows: [], stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
+  rows: [], team: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
   project: null, checks: new Set(), now: Date.now(),
   lang: (localStorage.getItem('dash-lang') === 'en' ? 'en' : 'ar')
 };
@@ -79,6 +79,7 @@ async function unlock(pw) {
   catch (e) { const c = cachedBlob(); if (!c) throw new Error(t('errNoNet')); blob = c; fromCache = true; }
   const data = await decrypt(pw, blob);
   state.rows = data.rows;
+  state.team = data.team || null;
   state.stale = fromCache;
   state.dataGen = data.gen || Number(localStorage.getItem('dash-gen') || 0) || null;
   if (data.gen) localStorage.setItem('dash-gen', String(data.gen));
@@ -220,6 +221,24 @@ function screenWeek(c) {
     <p class="note">${esc(t('cardNote'))}</p>
     <p class="note">${esc(t('weekNumbersNote'))}</p>`;
 }
+const teamLabels = () => { const tm = state.team; if (!tm || !tm.labels) return null; return tm.labels[state.lang] || tm.labels.ar; };
+function screenTeam() {
+  const tm = state.team, L = teamLabels();
+  if (!tm || !L || !tm.roles || !tm.roles.length) return `<p class="empty">${esc(t('emptyDefault'))}</p>`;
+  const role = (r) => `<div class="card pcard">
+    <h3>${esc(state.lang === 'en' ? r.en : r.ar)}</h3>
+    <p class="pmeta">${esc(L.output)}: ${esc(state.lang === 'en' ? r.out_en : r.out_ar)}</p>
+    <p class="pmeta">${esc(L.standard)}: ${esc(state.lang === 'en' ? r.std_en : r.std_ar)}</p>
+    <p class="pmeta">${esc(L.signoff)}: ${esc(state.lang === 'en' ? r.sign_en : r.sign_ar)}</p>
+    ${r.self ? `<p class="pmeta" style="color:#fbbf24">⚠ ${esc(L.self)}</p>` : ''}
+    <p class="pmeta">${esc(L.week)} — ${esc(L.done)}: ${esc(L.nr)} · ${esc(L.rejected)}: ${esc(L.nr)} · ${esc(L.reason)}: ${esc(L.nr)}</p>
+  </div>`;
+  return `<h2 class="sec">${esc(L.title)} · ${ARD(tm.roles.length)}</h2>
+    <p class="note">${esc(L.note)}</p>
+    <div class="grid">${tm.roles.map(role).join('')}</div>
+    <p class="note">${esc(L.gate)}</p>
+    <p class="note">${esc(L.nrWhy)}</p>`;
+}
 function screenMore(kind, c) {
   if (kind === 'outside') return `<h2 class="sec">${t('titleOutside')} (${ARD(c.by.outside || 0)})</h2>${listHTML(state.rows.filter((r) => r.status === 'outside'), t('emptyOutside'))}`;
   if (kind === 'ideas') {
@@ -232,7 +251,7 @@ function screenMore(kind, c) {
 }
 
 /* ---------- paint ---------- */
-const TITLES = { overview: 'titleOverview', tasks: 'titleTasks', projects: 'titleProjects', forget: 'titleForget', week: 'titleWeek', outside: 'titleOutside', ideas: 'titleIdeas', log: 'titleLog' };
+const TITLES = { overview: 'titleOverview', tasks: 'titleTasks', projects: 'titleProjects', forget: 'titleForget', week: 'titleWeek', outside: 'titleOutside', ideas: 'titleIdeas', log: 'titleLog', team: 'titleTeam' };
 function applyLang() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
@@ -244,7 +263,8 @@ function applyLang() {
 }
 function paint() {
   const c = calc();
-  $('#screen-title').textContent = t(TITLES[state.screen] || 'titleOverview');
+  const tl = teamLabels();
+  $('#screen-title').textContent = (state.screen === 'team' && tl) ? tl.title : t(TITLES[state.screen] || 'titleOverview');
   $('#topbar-sub').textContent = t('sub', { rows: c.total, open: c.open, verify: c.by.verify || 0 });
   let html = '';
   if (state.screen === 'overview') html = screenOverview(c);
@@ -252,6 +272,7 @@ function paint() {
   else if (state.screen === 'projects') html = screenProjects(c);
   else if (state.screen === 'forget') html = screenForget(c);
   else if (state.screen === 'week') html = screenWeek(c);
+  else if (state.screen === 'team') html = screenTeam();
   else html = screenMore(state.screen, c);
   $('#screen').innerHTML = html;
   document.querySelectorAll('.nav-item').forEach((b) => {
@@ -322,6 +343,7 @@ function celebrate() {
 }
 function openMore() {
   const items = [['outside', t('titleOutside')], ['ideas', t('titleIdeas')], ['log', t('titleLog')]];
+  const tl2 = teamLabels(); if (tl2) items.unshift(['team', tl2.menu]);
   $('#sheet-body').innerHTML = `<h3>${esc(t('moreTitle'))}</h3>${items.map(([k, l]) => `<button class="btn" data-more="${k}">${esc(l)}</button>`).join('')}
     <button class="btn ghost" id="close-sheet">${esc(t('close'))}</button>`;
   $('#sheet').hidden = false;
