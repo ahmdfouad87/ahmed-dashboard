@@ -231,7 +231,8 @@ function screenDist() {
     if (!c || c.s === 'missing') return `<p class="pmeta"><b style="color:#f87171">${name}: ${esc(L.missing)}</b></p>`;
     if (c.s === 'unknown') return `<p class="pmeta"><b style="color:#fbbf24">${name}: ${esc(L.unknown)}</b></p>`;
     const bits = [];
-    if (c.v) bits.push(`${c.v} ${esc(L.views)}`);
+    const vlab = (k === 'yt' && L.viewsYt) ? L.viewsYt : L.views;
+    if (c.v) bits.push(`${c.v} ${esc(vlab)}`);
     if (c.t) bits.push(esc(c.t));
     if (!c.v) bits.push(state.lang === 'en' ? 'views not recorded' : 'المشاهدات مش مسجّلة');
     return `<p class="pmeta"><b style="color:#34d399">${name}: ✓</b> ${bits.join(' · ')}</p>`;
