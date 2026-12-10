@@ -11,7 +11,7 @@ const OPEN = ['needs', 'running', 'outside', 'verify'];
 const HOUR = 36e5;
 
 const state = {
-  rows: [], team: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
+  rows: [], team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
   project: null, checks: new Set(), now: Date.now(),
   lang: (localStorage.getItem('dash-lang') === 'en' ? 'en' : 'ar')
 };
@@ -80,6 +80,7 @@ async function unlock(pw) {
   const data = await decrypt(pw, blob);
   state.rows = data.rows;
   state.team = data.team || null;
+  state.dist = data.dist || null;
   state.stale = fromCache;
   state.dataGen = data.gen || Number(localStorage.getItem('dash-gen') || 0) || null;
   if (data.gen) localStorage.setItem('dash-gen', String(data.gen));
@@ -221,6 +222,28 @@ function screenWeek(c) {
     <p class="note">${esc(t('cardNote'))}</p>
     <p class="note">${esc(t('weekNumbersNote'))}</p>`;
 }
+const distLabels = () => { const d = state.dist; if (!d || !d.labels) return null; return d.labels[state.lang] || d.labels.ar; };
+function screenDist() {
+  const d = state.dist, L = distLabels();
+  if (!d || !L || !d.shorts || !d.shorts.length) return `<p class="empty">${esc(t('emptyDefault'))}</p>`;
+  const cell = (k, c) => {
+    const name = esc(L[k]);
+    if (!c || c.s === 'missing') return `<p class="pmeta"><b style="color:#f87171">${name}: ${esc(L.missing)}</b></p>`;
+    if (c.s === 'unknown') return `<p class="pmeta"><b style="color:#fbbf24">${name}: ${esc(L.unknown)}</b></p>`;
+    const bits = [];
+    if (c.v) bits.push(`${c.v} ${esc(L.views)}`);
+    if (c.t) bits.push(esc(c.t));
+    return `<p class="pmeta"><b style="color:#34d399">${name}: ✓</b> ${bits.join(' · ')}</p>`;
+  };
+  return `<h2 class="sec">${esc(L.title)} · ${ARD(d.shorts.length)}</h2>
+    <p class="note">${esc(L.note)}</p>
+    ${d.shorts.map((x) => `<div class="card pcard">
+      <h3>${esc(state.lang === 'en' ? x.en : x.ar)}</h3>
+      ${cell('yt', x.yt)}${cell('tt', x.tt)}${cell('ig', x.ig)}
+      <p class="pmeta" style="opacity:.6">${esc(x.id)}</p>
+    </div>`).join('')}
+    <p class="note">${esc(L.src)}</p>`;
+}
 const teamLabels = () => { const tm = state.team; if (!tm || !tm.labels) return null; return tm.labels[state.lang] || tm.labels.ar; };
 function screenTeam() {
   const tm = state.team, L = teamLabels();
@@ -251,7 +274,7 @@ function screenMore(kind, c) {
 }
 
 /* ---------- paint ---------- */
-const TITLES = { overview: 'titleOverview', tasks: 'titleTasks', projects: 'titleProjects', forget: 'titleForget', week: 'titleWeek', outside: 'titleOutside', ideas: 'titleIdeas', log: 'titleLog', team: 'titleTeam' };
+const TITLES = { overview: 'titleOverview', tasks: 'titleTasks', projects: 'titleProjects', forget: 'titleForget', week: 'titleWeek', outside: 'titleOutside', ideas: 'titleIdeas', log: 'titleLog', team: 'titleTeam', dist: 'titleDist' };
 function applyLang() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
@@ -264,7 +287,8 @@ function applyLang() {
 function paint() {
   const c = calc();
   const tl = teamLabels();
-  $('#screen-title').textContent = (state.screen === 'team' && tl) ? tl.title : t(TITLES[state.screen] || 'titleOverview');
+  const dl = distLabels();
+  $('#screen-title').textContent = (state.screen === 'team' && tl) ? tl.title : (state.screen === 'dist' && dl) ? dl.title : t(TITLES[state.screen] || 'titleOverview');
   $('#topbar-sub').textContent = t('sub', { rows: c.total, open: c.open, verify: c.by.verify || 0 });
   let html = '';
   if (state.screen === 'overview') html = screenOverview(c);
@@ -273,6 +297,7 @@ function paint() {
   else if (state.screen === 'forget') html = screenForget(c);
   else if (state.screen === 'week') html = screenWeek(c);
   else if (state.screen === 'team') html = screenTeam();
+  else if (state.screen === 'dist') html = screenDist();
   else html = screenMore(state.screen, c);
   $('#screen').innerHTML = html;
   document.querySelectorAll('.nav-item').forEach((b) => {
@@ -344,6 +369,7 @@ function celebrate() {
 function openMore() {
   const items = [['outside', t('titleOutside')], ['ideas', t('titleIdeas')], ['log', t('titleLog')]];
   const tl2 = teamLabels(); if (tl2) items.unshift(['team', tl2.menu]);
+  const dl2 = distLabels(); if (dl2) items.unshift(['dist', dl2.menu]);
   $('#sheet-body').innerHTML = `<h3>${esc(t('moreTitle'))}</h3>${items.map(([k, l]) => `<button class="btn" data-more="${k}">${esc(l)}</button>`).join('')}
     <button class="btn ghost" id="close-sheet">${esc(t('close'))}</button>`;
   $('#sheet').hidden = false;
