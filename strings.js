@@ -51,7 +51,7 @@ window.I18N = {
     noDate: 'مش مسجّل',
     staleBanner: 'بيانات قديمة — دي آخر نسخة محفوظة على الجهاز{when}. النت مش واصل.',
     staleWhen: ' بتاريخ {d}',
-    ideasNote: 'حاجات واقفة بقرار أو مستنية حاجة.',
+    ideasNote: 'كل الأفكار اللي اتقررت، ومعاها المرفوضة — عشان ما ترجعش تاني. الحالة مكتوبة في كل صف.',
     secLog: 'السجل — الأحدث الأول ({n})',
     logNote: 'التاريخ ده تاريخ آخر حركة مسجّلة على الصف، مش تاريخ إنشاء المهمة.',
     rowsLabel: 'صف',
@@ -65,7 +65,7 @@ window.I18N = {
     download: 'نزّل الكارت',
     st_needs: 'محتاج منك', st_running: 'شغال', st_outside: 'مستني بره',
     st_verify: 'محتاج تأكيد', st_done: 'خلص', st_paused: 'واقف',
-    p_content: 'محتوى يلا ستاد', p_channel: 'القناة والنمو', p_side: 'الشغل الجانبي', p_system: 'الفريق والأنظمة',
+    p_content: 'محتوى يلا ستاد', p_channel: 'القناة والنمو', p_side: 'الشغل الجانبي', p_system: 'الفريق والأنظمة', p_idea: 'أفكار يلا ستاد',
     move: 'حركة'
   },
   en: {
@@ -120,7 +120,7 @@ window.I18N = {
     noDate: 'Not recorded',
     staleBanner: 'Old data — this is the last copy saved on this device{when}. No connection.',
     staleWhen: ' on {d}',
-    ideasNote: 'Paused by a decision or waiting on something.',
+    ideasNote: 'Every idea that was decided, rejected ones included, so they do not come back. The status is on each row.',
     secLog: 'Activity log — newest first ({n})',
     logNote: 'The date is the last recorded movement on the row, not when the task was created.',
     rowsLabel: 'rows',
@@ -134,7 +134,7 @@ window.I18N = {
     download: 'Download the card',
     st_needs: 'Needs you', st_running: 'Running', st_outside: 'Waiting outside',
     st_verify: 'To confirm', st_done: 'Done', st_paused: 'Paused',
-    p_content: 'Yalla Stad content', p_channel: 'Channel & growth', p_side: 'Side work', p_system: 'Team & systems',
+    p_content: 'Yalla Stad content', p_channel: 'Channel & growth', p_side: 'Side work', p_system: 'Team & systems', p_idea: 'Yalla Stad ideas',
     move: 'moves'
   }
 };
