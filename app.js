@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ARD = (n) => String(n);
 
-const PROJ = { content: '#34d399', channel: '#60a5fa', side: '#fbbf24', system: '#a78bfa' };
+const PROJ = { content: '#34d399', channel: '#60a5fa', side: '#fbbf24', system: '#a78bfa', idea: '#f472b6' };
 const ST = {
   needs: '#f87171', running: '#34d399', outside: '#60a5fa', verify: '#fbbf24', done: '#8fa2b5', paused: '#a78bfa'
 };
@@ -91,7 +91,7 @@ async function unlock(pw) {
 
 /* ---------- computed ---------- */
 function calc() {
-  const rows = state.rows, now = state.now;
+  const rows = state.rows.filter((r) => r.project !== 'idea'), now = state.now;
   const by = {}; OPEN.concat(['done', 'paused']).forEach((k) => (by[k] = 0));
   rows.forEach((r) => { by[r.status] = (by[r.status] || 0) + 1; });
   const open = OPEN.reduce((a, k) => a + by[k], 0);
@@ -267,7 +267,7 @@ function screenTeam() {
 function screenMore(kind, c) {
   if (kind === 'outside') return `<h2 class="sec">${t('titleOutside')} (${ARD(c.by.outside || 0)})</h2>${listHTML(state.rows.filter((r) => r.status === 'outside'), t('emptyOutside'))}`;
   if (kind === 'ideas') {
-    const ideas = state.rows.filter((r) => r.status === 'paused');
+    const ideas = state.rows.filter((r) => r.project === 'idea');
     return `<h2 class="sec">${t('titleIdeas')} (${ARD(ideas.length)})</h2><p class="note">${esc(t('ideasNote'))}</p>${listHTML(ideas, t('emptyDefault'))}`;
   }
   const rows = state.rows.slice().sort((a, b) => (b.iso || '').localeCompare(a.iso || ''));
