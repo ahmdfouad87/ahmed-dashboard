@@ -11,7 +11,7 @@ const OPEN = ['needs', 'running', 'outside', 'verify'];
 const HOUR = 36e5;
 
 const state = {
-  rows: [], team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
+  rows: [], loops: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
   project: null, checks: new Set(), now: Date.now(),
   lang: (localStorage.getItem('dash-lang') === 'en' ? 'en' : 'ar')
 };
@@ -79,6 +79,7 @@ async function unlock(pw) {
   catch (e) { const c = cachedBlob(); if (!c) throw new Error(t('errNoNet')); blob = c; fromCache = true; }
   const data = await decrypt(pw, blob);
   state.rows = data.rows;
+  state.loops = data.loops || null;
   state.team = data.team || null;
   state.dist = data.dist || null;
   state.stale = fromCache;
@@ -127,15 +128,29 @@ function calc() {
 }
 
 /* ---------- render ---------- */
+const DOT_FOR = { needs: 1, verify: 1, paused: 1, outside: 1 };
 function rowHTML(r) {
   const checked = state.checks.has(r.n);
+  const dot = DOT_FOR[r.status] ? `<span class="dot" style="background:${ST[r.status] || ST.running}"></span>` : '';
   return `<div class="row" data-n="${r.n}">
-    <span class="dot" style="background:${ST[r.status] || ST.running}"></span>
+    ${dot}
     <div class="rt">
       <p class="rname">${esc(r.name)}${checked ? ' <span style="color:#34d399">✓</span>' : ''}</p>
       <p class="rstate">${esc(r.state)}</p>
       <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))}</p>
     </div></div>`;
+}
+function loopsHTML() {
+  const L = state.loops;
+  if (!L || !L.rows || !L.rows.length) return '';
+  const head = state.lang === 'en' ? 'The six loops' : 'الحلقات الست';
+  const cols = state.lang === 'en' ? ['Loop', 'Mechanism', 'Binding decision'] : ['الحلقة', 'الميكانيزم', 'القرار الملزم'];
+  return `<div class="loops">
+    <p class="loops-h">${esc(head)}</p>
+    ${L.caption ? `<p class="loops-cap">${esc(L.caption)}</p>` : ''}
+    <table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+    ${L.rows.map((r) => `<tr><td class="ln">${esc(r.name)}</td><td>${esc(r.mech)}</td><td class="ld">${esc(r.dec)}</td></tr>`).join('')}
+    </tbody></table></div>`;
 }
 const listHTML = (rows, empty) => (rows.length ? rows.map(rowHTML).join('') : `<p class="empty">${esc(empty || t('emptyDefault'))}</p>`);
 
@@ -165,8 +180,11 @@ function screenTasks(c) {
   let rows = state.rows.slice().sort((a, b) => (b.iso || '').localeCompare(a.iso || ''));
   if (state.filter !== 'all') rows = rows.filter((r) => r.status === state.filter);
   if (state.q) { const q = state.q.trim(); rows = rows.filter((r) => (r.name + ' ' + r.state + ' ' + r.detail).includes(q)); }
+  const showLoops = state.filter === 'all' && !state.q;
   return `<input class="search" id="q" placeholder="${esc(t('searchPh'))}" value="${esc(state.q)}">
   <div class="chips">${filters.map(([k, l]) => `<button class="chip ${state.filter === k ? 'on' : ''}" data-filter="${k}">${l} ${k === 'all' ? ARD(c.total) : ARD(c.by[k] || 0)}</button>`).join('')}</div>
+  <p class="legend">${t('legend')}</p>
+  ${showLoops ? loopsHTML() : ''}
   ${listHTML(rows, t('emptyDefault'))}`;
 }
 function screenProjects(c) {
@@ -291,7 +309,7 @@ function paint() {
   const tl = teamLabels();
   const dl = distLabels();
   $('#screen-title').textContent = (state.screen === 'team' && tl) ? tl.title : (state.screen === 'dist' && dl) ? dl.title : t(TITLES[state.screen] || 'titleOverview');
-  $('#topbar-sub').textContent = t('sub', { rows: c.total, open: c.open, verify: c.by.verify || 0 });
+  $('#topbar-sub').textContent = t('sub', { rows: c.total, open: c.open, verify: c.by.verify || 0, done: c.by.done || 0 });
   let html = '';
   if (state.screen === 'overview') html = screenOverview(c);
   else if (state.screen === 'tasks') html = screenTasks(c);
