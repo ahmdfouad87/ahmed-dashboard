@@ -11,7 +11,7 @@ const OPEN = ['needs', 'running', 'outside', 'verify'];
 const HOUR = 36e5;
 
 const state = {
-  rows: [], loops: null, numbers: null, trend: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', view: 'all', q: '',
+  rows: [], loops: null, numbers: null, trend: null, net: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', view: 'all', q: '',
   project: null, checks: new Set(), now: Date.now(),
   lang: (localStorage.getItem('dash-lang') === 'en' ? 'en' : 'ar')
 };
@@ -82,6 +82,7 @@ async function unlock(pw) {
   state.loops = data.loops || null;
   state.numbers = data.numbers || null;
   state.trend = data.trend || null;
+  state.net = data.net || null;
   state.team = data.team || null;
   state.dist = data.dist || null;
   state.stale = fromCache;
@@ -144,6 +145,51 @@ function rowHTML(r) {
       <p class="rstate">${esc(r.state)}</p>
       <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))} ${evTag(r)}</p>
     </div></div>`;
+}
+
+
+const NET_COL = { green: '#34d399', amber: '#fbbf24', grey: '#8b949e', missing: '#3a4450' };
+function netHTML() {
+  const N = state.net;
+  if (!N || !N.nodes || !N.nodes.length) return '';
+  const W = 340, H = 300, cx = W / 2, cy = H / 2 + 6, R = 104;
+  const pos = {};
+  const ring = N.nodes.filter((n) => !n.missing);
+  const ghosts = N.nodes.filter((n) => n.missing);
+  const all = ring.concat(ghosts);
+  all.forEach((n, i) => {
+    const ang = (-Math.PI / 2) + (i * 2 * Math.PI) / all.length;
+    pos[n.id] = [cx + Math.cos(ang) * R, cy + Math.sin(ang) * R];
+  });
+  let edges = '', parts = '';
+  (N.edges || []).forEach(([a1, b1], i) => {
+    if (!pos[a1] || !pos[b1]) return;
+    const [x1, y1] = pos[a1], [x2, y2] = pos[b1];
+    edges += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(52,211,153,.22)" stroke-width="1.2"/>`;
+    parts += `<circle r="2.1" fill="#34d399" opacity=".9"><animateMotion dur="${(4 + (i % 3)).toFixed(1)}s" repeatCount="indefinite" path="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}"/></circle>`;
+  });
+  let nodes = '';
+  all.forEach((n) => {
+    const [x, y] = pos[n.id];
+    const c = NET_COL[n.status] || NET_COL.grey;
+    const dash = n.missing ? 'stroke-dasharray="3 3"' : '';
+    const lbl = n.missing ? '' : `<text x="${x}" y="${y + 22}" text-anchor="middle" font-size="8.5" fill="#c9d1d9">${esc(n.name)}</text>
+      <text x="${x}" y="${y + 32}" text-anchor="middle" font-size="7.5" fill="#8b949e">${esc(n.val)}</text>`;
+    nodes += `<g><circle cx="${x}" cy="${y}" r="13" fill="rgba(10,14,19,.9)" stroke="${c}" stroke-width="${n.missing ? 1 : 1.8}" ${dash}/>
+      <circle cx="${x}" cy="${y}" r="${n.missing ? 3 : 4.5}" fill="${c}" opacity="${n.missing ? .5 : .95}">
+        ${n.status === 'green' ? `<animate attributeName="opacity" values=".35;1;.35" dur="2.6s" repeatCount="indefinite"/>` : ''}
+      </circle>${lbl}</g>`;
+  });
+  const kpis = (N.kpis || []).map((k) => {
+    const dv = (k.v === null || k.v === undefined) ? '—' : ARD(k.v);
+    const delta = (k.d === null || k.d === undefined) ? '' : `<em style="color:${k.d >= 0 ? '#34d399' : '#f87171'}">${k.d >= 0 ? '▲' : '▼'} ${ARD(Math.abs(k.d))}</em>`;
+    return `<div class="kpi"><b>${dv}</b>${delta}<span>${esc(k.label)}</span><i>${esc(k.unit || '')} · ${esc(k.read || '')}</i></div>`;
+  }).join('');
+  return `<div class="kpis">${kpis}</div>
+  <div class="net">
+    <svg class="net-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${edges}${parts}${nodes}</svg>
+    <p class="net-note">${esc(N.note || '')}</p>
+  </div>`;
 }
 
 function trendHTML() {
@@ -218,7 +264,7 @@ function block(title, rows, empty) {
   return `<h2 class="sec">${esc(title)} <span class="cnt">${ARD(rows.length)}</span></h2>${rows.length ? rows.map(miniRow).join('') : `<p class="empty">${esc(empty)}</p>`}`;
 }
 function screenOverview(c) {
-  return trendHTML() + block(t('bToday'), bucketRows('today'), t('bNone'))
+  return netHTML() + trendHTML() + block(t('bToday'), bucketRows('today'), t('bNone'))
     + block(t('bBlocked'), bucketRows('blocked'), t('bNone'))
     + block(t('bProd'), bucketRows('production'), t('bNone'))
     + block(t('bNums'), bucketRows('numbers'), t('bNone'));
