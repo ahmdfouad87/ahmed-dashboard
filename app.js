@@ -319,7 +319,12 @@ function paint() {
   const tl = teamLabels();
   const dl = distLabels();
   $('#screen-title').textContent = (state.screen === 'team' && tl) ? tl.title : (state.screen === 'dist' && dl) ? dl.title : t(TITLES[state.screen] || 'titleOverview');
-  $('#topbar-sub').textContent = t('sub', { rows: c.total, open: c.open, verify: c.by.verify || 0, done: c.by.done || 0 });
+  if (state.screen === 'overview') {
+    const home = state.rows.filter((r) => ['today', 'blocked', 'production', 'numbers'].indexOf(r.bucket) >= 0).length;
+    $('#topbar-sub').textContent = t('subHome', { n: home, total: c.total });
+  } else {
+    $('#topbar-sub').textContent = t('sub', { rows: c.total, open: c.open, verify: c.by.verify || 0, done: c.by.done || 0 });
+  }
   let html = '';
   if (state.screen === 'overview') html = screenOverview(c);
   else if (state.screen === 'tasks') html = screenTasks(c);
