@@ -11,7 +11,7 @@ const OPEN = ['needs', 'running', 'outside', 'verify'];
 const HOUR = 36e5;
 
 const state = {
-  rows: [], loops: null, numbers: null, trend: null, net: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', view: 'all', q: '',
+  rows: [], loops: null, numbers: null, trend: null, net: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', view: 'all', netSel: null, q: '',
   project: null, checks: new Set(), now: Date.now(),
   lang: (localStorage.getItem('dash-lang') === 'en' ? 'en' : 'ar')
 };
@@ -154,9 +154,8 @@ function netHTML() {
   if (!N || !N.nodes || !N.nodes.length) return '';
   const W = 340, H = 300, cx = W / 2, cy = H / 2 + 6, R = 104;
   const pos = {};
-  const ring = N.nodes.filter((n) => !n.missing);
-  const ghosts = N.nodes.filter((n) => n.missing);
-  const all = ring.concat(ghosts);
+  const all = N.nodes.slice();
+  if (N.ghost) all.push({ id: N.ghost.id, name: N.ghost.label, val: '', status: 'missing', missing: true });
   all.forEach((n, i) => {
     const ang = (-Math.PI / 2) + (i * 2 * Math.PI) / all.length;
     pos[n.id] = [cx + Math.cos(ang) * R, cy + Math.sin(ang) * R];
@@ -166,7 +165,10 @@ function netHTML() {
     if (!pos[a1] || !pos[b1]) return;
     const [x1, y1] = pos[a1], [x2, y2] = pos[b1];
     edges += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(52,211,153,.22)" stroke-width="1.2"/>`;
-    parts += `<circle r="2.1" fill="#34d399" opacity=".9"><animateMotion dur="${(4 + (i % 3)).toFixed(1)}s" repeatCount="indefinite" path="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}"/></circle>`;
+    edges += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(52,211,153,.35)" stroke-width="1"><animate attributeName="opacity" values=".12;.55;.12" dur="${(3 + (i % 4)).toFixed(1)}s" repeatCount="indefinite"/></line>`;
+    for (let k = 0; k < 3; k++) {
+      parts += `<circle r="${k === 0 ? 2.3 : 1.5}" fill="#34d399" opacity=".85"><animateMotion dur="${(3.2 + (i % 3) + k * 0.7).toFixed(1)}s" begin="${(k * 0.9).toFixed(1)}s" repeatCount="indefinite" path="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}"/></circle>`;
+    }
   });
   let nodes = '';
   all.forEach((n) => {
@@ -175,7 +177,7 @@ function netHTML() {
     const dash = n.missing ? 'stroke-dasharray="3 3"' : '';
     const lbl = n.missing ? '' : `<text x="${x}" y="${y + 22}" text-anchor="middle" font-size="8.5" fill="#c9d1d9">${esc(n.name)}</text>
       <text x="${x}" y="${y + 32}" text-anchor="middle" font-size="7.5" fill="#8b949e">${esc(n.val)}</text>`;
-    nodes += `<g><circle cx="${x}" cy="${y}" r="13" fill="rgba(10,14,19,.9)" stroke="${c}" stroke-width="${n.missing ? 1 : 1.8}" ${dash}/>
+    nodes += `<g data-net="${n.id}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="13" fill="rgba(10,14,19,.9)" stroke="${c}" stroke-width="${n.missing ? 1 : 1.8}" ${dash}/>
       <circle cx="${x}" cy="${y}" r="${n.missing ? 3 : 4.5}" fill="${c}" opacity="${n.missing ? .5 : .95}">
         ${n.status === 'green' ? `<animate attributeName="opacity" values=".35;1;.35" dur="2.6s" repeatCount="indefinite"/>` : ''}
       </circle>${lbl}</g>`;
@@ -185,9 +187,12 @@ function netHTML() {
     const delta = (k.d === null || k.d === undefined) ? '' : `<em style="color:${k.d >= 0 ? '#34d399' : '#f87171'}">${k.d >= 0 ? '▲' : '▼'} ${ARD(Math.abs(k.d))}</em>`;
     return `<div class="kpi"><b>${dv}</b>${delta}<span>${esc(k.label)}</span><i>${esc(k.unit || '')} · ${esc(k.read || '')}</i></div>`;
   }).join('');
+  const sel = N.nodes.filter((n) => n.id === state.netSel)[0];
+  const selLine = sel ? `<p class="net-sel"><b>${esc(sel.name)}</b> · ${esc(sel.handle)} · ${esc(sel.val)} ${esc(sel.unit)} · ${esc(sel.last)}</p>` : `<p class="net-sel">${esc(t('netTap'))}</p>`;
   return `<div class="kpis">${kpis}</div>
   <div class="net">
     <svg class="net-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${edges}${parts}${nodes}</svg>
+    ${selLine}
     <p class="net-note">${esc(N.note || '')}</p>
   </div>`;
 }
@@ -212,7 +217,12 @@ function trendHTML() {
   for (let i = 0; i < span; i++) {
     const d1 = new Date(from + i * dayMs).toISOString().slice(0, 10);
     const d2 = new Date(from + (i + 1) * dayMs).toISOString().slice(0, 10);
-    if (known[d1] && known[d2]) segs += `<line x1="${x(d1)}" y1="${y(known[d1].v)}" x2="${x(d2)}" y2="${y(known[d2].v)}" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>`;
+    if (known[d1] && known[d2]) segs += `<line x1="${x(d1)}" y1="${y(known[d1].v)}" x2="${x(d2)}" y2="${y(known[d2].v)}" stroke="#34d399" stroke-width="2.2" stroke-linecap="round"/>`;
+  }
+  for (let i = 1; i < T.subs.length; i++) {
+    const p1 = T.subs[i - 1], p2 = T.subs[i];
+    const gapDays = Math.round((new Date(p2.d + 'T00:00:00Z').getTime() - new Date(p1.d + 'T00:00:00Z').getTime()) / dayMs);
+    if (gapDays > 1) segs += `<line x1="${x(p1.d)}" y1="${y(p1.v)}" x2="${x(p2.d)}" y2="${y(p2.v)}" stroke="rgba(52,211,153,.45)" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round"/>`;
   }
   T.subs.forEach((p) => { dots += `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="3" fill="#34d399"/>`; });
   const last = T.subs[T.subs.length - 1];
@@ -444,6 +454,8 @@ document.addEventListener('click', (e) => {
   const proj = e.target.closest('[data-project]');
   if (proj) { state.screen = 'projects'; state.project = proj.dataset.project; paint(); return; }
   if (e.target.id === 'back-projects') { state.project = null; paint(); return; }
+  const nsel = e.target.closest('[data-net]');
+  if (nsel) { state.netSel = nsel.getAttribute('data-net'); paint(); return; }
   const v = e.target.closest('[data-view]');
   if (v) { state.view = v.dataset.view; paint(); return; }
   const f = e.target.closest('[data-filter]');
