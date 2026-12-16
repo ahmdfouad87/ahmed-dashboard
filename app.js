@@ -11,7 +11,7 @@ const OPEN = ['needs', 'running', 'outside', 'verify'];
 const HOUR = 36e5;
 
 const state = {
-  rows: [], loops: null, numbers: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
+  rows: [], loops: null, numbers: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', view: 'all', q: '',
   project: null, checks: new Set(), now: Date.now(),
   lang: (localStorage.getItem('dash-lang') === 'en' ? 'en' : 'ar')
 };
@@ -164,34 +164,34 @@ function loopsHTML() {
 }
 const listHTML = (rows, empty) => (rows.length ? rows.map(rowHTML).join('') : `<p class="empty">${esc(empty || t('emptyDefault'))}</p>`);
 
+const bucketRows = (b) => state.rows.filter((r) => r.bucket === b).sort((x, y) => (y.iso || '').localeCompare(x.iso || ''));
+function miniRow(r) {
+  return `<div class="row mini" data-n="${r.n}"><div class="rt">
+    <p class="rname">${esc(r.name)}</p>
+    <p class="rstate">${esc(r.state)}</p>
+    <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))}</p></div></div>`;
+}
+function block(title, rows, empty) {
+  return `<h2 class="sec">${esc(title)} <span class="cnt">${ARD(rows.length)}</span></h2>${rows.length ? rows.map(miniRow).join('') : `<p class="empty">${esc(empty)}</p>`}`;
+}
 function screenOverview(c) {
-  const needs = state.rows.filter((r) => r.status === 'needs');
-  const tiles = [
-    { n: c.open, l: t('statOpen'), col: 'var(--txt)' },
-    { n: c.by.needs || 0, l: t('statNeeds'), col: 'var(--red)' },
-    { n: c.stale.length, l: t('statStale'), col: 'var(--amber)' },
-    { n: c.by.done || 0, l: t('statDone'), col: 'var(--green)' }
-  ];
-  return `<div class="grid g2">${tiles.map((x) => `<div class="stat"><b style="color:${x.col}">${ARD(x.n)}</b><span>${x.l}</span></div>`).join('')}</div>
-  <p class="note">${t('noteComputed', { total: c.total })}</p>
-  <h2 class="sec">${t('secNeeds', { n: needs.length })}</h2>
-  ${listHTML(needs, t('emptyNeeds'))}
-  <h2 class="sec">${t('secProjects')}</h2>
-  <div class="grid">${c.projects.map((p) => `
-    <div class="card pcard" data-project="${p.key}">
-      <h3 style="color:${p.color}">${esc(p.name)}</h3>
-      <p class="pmeta">${t('projectMeta', { total: p.total, open: p.open, done: p.done })}${p.paused ? t('projectMetaPaused', { paused: p.paused }) : ''}</p>
-      <div class="bar"><i style="width:${p.total ? (p.done / p.total) * 100 : 0}%;background:${p.color}"></i></div>
-      <p class="pmeta" style="margin-top:8px">${t('lastMove', { d: p.lastRow ? stampFor(p.lastRow) : t('noDate') })}</p>
-    </div>`).join('')}</div>`;
+  return block(t('bToday'), bucketRows('today'), t('bNone'))
+    + block(t('bBlocked'), bucketRows('blocked'), t('bNone'))
+    + block(t('bProd'), bucketRows('production'), t('bNone'))
+    + block(t('bNums'), bucketRows('numbers'), t('bNone'));
 }
 function screenTasks(c) {
   const filters = [['all', t('filterAll')]].concat(Object.keys(ST).map((k) => [k, stName(k)]));
+  const views = [['all', t('vAll')], ['stopped', t('vStopped')], ['idea', t('vIdeas')]];
+  const viewBar = `<div class="views">${views.map(([k, l]) => `<button class="vbtn ${state.view === k ? 'on' : ''}" data-view="${k}">${l}</button>`).join('')}</div>`;
   let rows = state.rows.slice().sort((a, b) => (b.iso || '').localeCompare(a.iso || ''));
+  if (state.view === 'stopped') rows = rows.filter((r) => r.bucket === 'stopped');
+  else if (state.view === 'idea') rows = rows.filter((r) => r.bucket === 'idea');
+  else rows = rows.filter((r) => r.bucket !== 'idea');
   if (state.filter !== 'all') rows = rows.filter((r) => r.status === state.filter);
   if (state.q) { const q = state.q.trim(); rows = rows.filter((r) => (r.name + ' ' + r.state + ' ' + r.detail).includes(q)); }
-  const showLoops = state.filter === 'all' && !state.q;
-  return `<input class="search" id="q" placeholder="${esc(t('searchPh'))}" value="${esc(state.q)}">
+  const showLoops = state.filter === 'all' && !state.q && state.view === 'all';
+  return `${viewBar}<input class="search" id="q" placeholder="${esc(t('searchPh'))}" value="${esc(state.q)}">
   <div class="chips">${filters.map(([k, l]) => `<button class="chip ${state.filter === k ? 'on' : ''}" data-filter="${k}">${l} ${k === 'all' ? ARD(c.total) : ARD(c.by[k] || 0)}</button>`).join('')}</div>
   <p class="legend">${t('legend')}</p>
   ${showLoops ? loopsHTML() + numbersHTML() : ''}
@@ -350,6 +350,8 @@ document.addEventListener('click', (e) => {
   const proj = e.target.closest('[data-project]');
   if (proj) { state.screen = 'projects'; state.project = proj.dataset.project; paint(); return; }
   if (e.target.id === 'back-projects') { state.project = null; paint(); return; }
+  const v = e.target.closest('[data-view]');
+  if (v) { state.view = v.dataset.view; paint(); return; }
   const f = e.target.closest('[data-filter]');
   if (f) { state.filter = f.dataset.filter; paint(); return; }
   const row = e.target.closest('[data-n]');
