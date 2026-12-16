@@ -106,3 +106,13 @@ input.search{width:100%;background:var(--card);border:1px solid var(--line);bord
 .loops tr:last-child td{border-bottom:0}
 .loops td.ln{font-weight:700;color:var(--txt);white-space:nowrap;font-size:12px}
 .loops td.ld{color:#fde68a}
+
+@media (max-width:620px){
+  .loops table,.loops tbody,.loops tr,.loops td{display:block;width:auto}
+  .loops thead{display:none}
+  .loops tr{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+  .loops tr:last-child{border-bottom:0}
+  .loops td{border:0;padding:1px 0;font-size:11.5px}
+  .loops td.ln{white-space:normal;margin-bottom:3px;font-size:12.5px;color:var(--green)}
+  .loops td.ld:before{content:'القرار: ';color:var(--dim);font-weight:700}
+}
