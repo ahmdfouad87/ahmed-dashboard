@@ -175,9 +175,10 @@ function netHTML() {
     const [x, y] = pos[n.id];
     const c = NET_COL[n.status] || NET_COL.grey;
     const dash = n.missing ? 'stroke-dasharray="3 3"' : '';
-    const lbl = n.missing ? '' : `<text x="${x}" y="${y + 22}" text-anchor="middle" font-size="8.5" fill="#c9d1d9">${esc(n.name)}</text>
+    const lbl = n.missing ? `<text x="${x}" y="${y + 24}" text-anchor="middle" font-size="8" fill="#8b949e">${esc(n.name)}</text>` : `<text x="${x}" y="${y + 22}" text-anchor="middle" font-size="8.5" fill="#c9d1d9">${esc(n.name)}</text>
       <text x="${x}" y="${y + 32}" text-anchor="middle" font-size="7.5" fill="#8b949e">${esc(n.val)}</text>`;
     nodes += `<g data-net="${n.id}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="13" fill="rgba(10,14,19,.9)" stroke="${c}" stroke-width="${n.missing ? 1 : 1.8}" ${dash}/>
+      ${n.status === 'green' ? `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#34d399" stroke-width="1.4" opacity=".8"><animate attributeName="r" values="13;22" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".65;0" dur="2.2s" repeatCount="indefinite"/></circle>` : ''}
       <circle cx="${x}" cy="${y}" r="${n.missing ? 3 : 4.5}" fill="${c}" opacity="${n.missing ? .5 : .95}">
         ${n.status === 'green' ? `<animate attributeName="opacity" values=".35;1;.35" dur="2.6s" repeatCount="indefinite"/>` : ''}
       </circle>${lbl}</g>`;
