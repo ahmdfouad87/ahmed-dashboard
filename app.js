@@ -131,7 +131,7 @@ function calc() {
 /* ---------- render ---------- */
 const WA = '16508702892';
 const chatUrl = (r) => 'https://wa.me/' + WA + '?text=' + encodeURIComponent('رجّعني لمهمة: ' + (r.name || ''));
-const chatLink = (r) => `<a class="chat" href="${chatUrl(r)}" target="_blank" rel="noopener">${esc(t('openChat'))}</a>`;
+const evTag = (r) => (r.ev ? `<span class="ev">· ${esc(r.ev)}</span>` : '');
 const DOT_FOR = { needs: 1, verify: 1, paused: 1, outside: 1 };
 function rowHTML(r) {
   const checked = state.checks.has(r.n);
@@ -141,7 +141,7 @@ function rowHTML(r) {
     <div class="rt">
       <p class="rname">${esc(r.name)}${checked ? ' <span style="color:#34d399">✓</span>' : ''}</p>
       <p class="rstate">${esc(r.state)}</p>
-      <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))} ${chatLink(r)}</p>
+      <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))} ${evTag(r)}</p>
     </div></div>`;
 }
 function numbersHTML() {
@@ -172,7 +172,7 @@ function miniRow(r) {
   return `<div class="row mini" data-n="${r.n}"><div class="rt">
     <p class="rname">${esc(r.name)}</p>
     <p class="rstate">${esc(r.state)}</p>
-    <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))} ${chatLink(r)}</p></div></div>`;
+    <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))} ${evTag(r)}</p></div></div>`;
 }
 function block(title, rows, empty) {
   return `<h2 class="sec">${esc(title)} <span class="cnt">${ARD(rows.length)}</span></h2>${rows.length ? rows.map(miniRow).join('') : `<p class="empty">${esc(empty)}</p>`}`;
