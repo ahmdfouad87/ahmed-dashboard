@@ -132,3 +132,5 @@ input.search{width:100%;background:var(--card);border:1px solid var(--line);bord
 h2.sec .cnt{color:var(--dim);font-weight:600;font-size:12px}
 
 .chat{color:#93c5fd;text-decoration:none;border-bottom:1px solid rgba(147,197,253,.35);margin-inline-start:6px}
+
+.ev{color:var(--dim);font-size:10px;margin-inline-start:5px;letter-spacing:.2px}
