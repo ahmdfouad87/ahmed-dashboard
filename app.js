@@ -11,7 +11,7 @@ const OPEN = ['needs', 'running', 'outside', 'verify'];
 const HOUR = 36e5;
 
 const state = {
-  rows: [], loops: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
+  rows: [], loops: null, numbers: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', q: '',
   project: null, checks: new Set(), now: Date.now(),
   lang: (localStorage.getItem('dash-lang') === 'en' ? 'en' : 'ar')
 };
@@ -80,6 +80,7 @@ async function unlock(pw) {
   const data = await decrypt(pw, blob);
   state.rows = data.rows;
   state.loops = data.loops || null;
+  state.numbers = data.numbers || null;
   state.team = data.team || null;
   state.dist = data.dist || null;
   state.stale = fromCache;
@@ -140,6 +141,15 @@ function rowHTML(r) {
       <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))}</p>
     </div></div>`;
 }
+function numbersHTML() {
+  const N = state.numbers;
+  if (!N || !N.url) return '';
+  return `<div class="numbers">
+    <p class="numbers-h">${esc(N.title || '')}</p>
+    ${(N.lines || []).map((l) => `<p class="numbers-l">${esc(l)}</p>`).join('')}
+    <a class="numbers-a" href="${esc(N.url)}" target="_blank" rel="noopener">${esc(N.cta || N.url)}</a>
+  </div>`;
+}
 function loopsHTML() {
   const L = state.loops;
   if (!L || !L.rows || !L.rows.length) return '';
@@ -184,7 +194,7 @@ function screenTasks(c) {
   return `<input class="search" id="q" placeholder="${esc(t('searchPh'))}" value="${esc(state.q)}">
   <div class="chips">${filters.map(([k, l]) => `<button class="chip ${state.filter === k ? 'on' : ''}" data-filter="${k}">${l} ${k === 'all' ? ARD(c.total) : ARD(c.by[k] || 0)}</button>`).join('')}</div>
   <p class="legend">${t('legend')}</p>
-  ${showLoops ? loopsHTML() : ''}
+  ${showLoops ? loopsHTML() + numbersHTML() : ''}
   ${listHTML(rows, t('emptyDefault'))}`;
 }
 function screenProjects(c) {
