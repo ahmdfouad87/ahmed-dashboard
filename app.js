@@ -11,7 +11,7 @@ const OPEN = ['needs', 'running', 'outside', 'verify'];
 const HOUR = 36e5;
 
 const state = {
-  rows: [], loops: null, numbers: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', view: 'all', q: '',
+  rows: [], loops: null, numbers: null, trend: null, team: null, dist: null, stale: false, cachedAt: null, dataGen: null, screen: 'overview', filter: 'all', view: 'all', q: '',
   project: null, checks: new Set(), now: Date.now(),
   lang: (localStorage.getItem('dash-lang') === 'en' ? 'en' : 'ar')
 };
@@ -81,6 +81,7 @@ async function unlock(pw) {
   state.rows = data.rows;
   state.loops = data.loops || null;
   state.numbers = data.numbers || null;
+  state.trend = data.trend || null;
   state.team = data.team || null;
   state.dist = data.dist || null;
   state.stale = fromCache;
@@ -144,6 +145,45 @@ function rowHTML(r) {
       <p class="rtime">${esc(ownerLabel(r))} · ${esc(timeLabel(r))} ${evTag(r)}</p>
     </div></div>`;
 }
+
+function trendHTML() {
+  const T = state.trend;
+  if (!T || !T.subs || !T.subs.length) return '';
+  const dayMs = 86400000;
+  const from = new Date(T.from + 'T00:00:00Z').getTime();
+  const to = new Date(T.to + 'T00:00:00Z').getTime();
+  const span = Math.max(1, Math.round((to - from) / dayMs));
+  const known = {};
+  T.subs.forEach((p) => { known[p.d] = p; });
+  const vals = T.subs.map((p) => p.v);
+  const min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  const pad = Math.max(1, Math.round((max - min) * 0.25));
+  const lo = min - pad, hi = max + pad;
+  const W = 320, H = 110, px = 6, py = 10;
+  const x = (d) => px + (Math.round((new Date(d + 'T00:00:00Z').getTime() - from) / dayMs) / span) * (W - px * 2);
+  const y = (v) => py + (1 - (v - lo) / (hi - lo)) * (H - py * 2);
+  let segs = '', dots = '';
+  for (let i = 0; i < span; i++) {
+    const d1 = new Date(from + i * dayMs).toISOString().slice(0, 10);
+    const d2 = new Date(from + (i + 1) * dayMs).toISOString().slice(0, 10);
+    if (known[d1] && known[d2]) segs += `<line x1="${x(d1)}" y1="${y(known[d1].v)}" x2="${x(d2)}" y2="${y(known[d2].v)}" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>`;
+  }
+  T.subs.forEach((p) => { dots += `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="3" fill="#34d399"/>`; });
+  const last = T.subs[T.subs.length - 1];
+  const prev = T.subs.length > 1 ? T.subs[T.subs.length - 2] : null;
+  const delta = prev ? last.v - prev.v : 0;
+  const up = delta >= 0;
+  const col = up ? '#34d399' : '#f87171';
+  const arrow = up ? '▲' : '▼';
+  return `<div class="trend">
+    <p class="trend-h">${esc(T.title || '')}</p>
+    <div class="trend-big"><b style="color:${col}">${ARD(last.v)}</b><span>${esc(t('trendSubs'))}</span>
+      <em style="color:${col}">${arrow} ${ARD(Math.abs(delta))} ${esc(t('trendVs'))}</em></div>
+    <svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${segs}${dots}</svg>
+    <p class="trend-note">${esc(T.note || '')} · ${esc(t('trendRead'))} ${esc(T.updated || '')}</p>
+  </div>`;
+}
+
 function numbersHTML() {
   const N = state.numbers;
   if (!N || !N.url) return '';
@@ -178,7 +218,7 @@ function block(title, rows, empty) {
   return `<h2 class="sec">${esc(title)} <span class="cnt">${ARD(rows.length)}</span></h2>${rows.length ? rows.map(miniRow).join('') : `<p class="empty">${esc(empty)}</p>`}`;
 }
 function screenOverview(c) {
-  return block(t('bToday'), bucketRows('today'), t('bNone'))
+  return trendHTML() + block(t('bToday'), bucketRows('today'), t('bNone'))
     + block(t('bBlocked'), bucketRows('blocked'), t('bNone'))
     + block(t('bProd'), bucketRows('production'), t('bNone'))
     + block(t('bNums'), bucketRows('numbers'), t('bNone'));
