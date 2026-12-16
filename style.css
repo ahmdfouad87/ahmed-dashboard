@@ -143,3 +143,13 @@ h2.sec .cnt{color:var(--dim);font-weight:600;font-size:12px}
 .trend-big em{font-size:13px;font-style:normal;font-weight:800;margin-inline-start:auto}
 .trend-svg{width:100%;height:110px;display:block}
 .trend-note{font-size:10.5px;color:var(--dim);margin:6px 0 0;line-height:1.5}
+
+.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:2px 0 12px}
+.kpi{background:#05070a;border:1px solid rgba(52,211,153,.22);border-radius:12px;padding:9px 8px;text-align:center}
+.kpi b{display:block;font-size:22px;font-weight:800;color:#e6edf3;line-height:1.1}
+.kpi em{font-size:11px;font-style:normal;font-weight:800;display:block;margin-top:2px}
+.kpi span{display:block;font-size:10px;color:var(--mut);margin-top:3px;line-height:1.3}
+.kpi i{display:block;font-size:9px;color:var(--dim);font-style:normal;margin-top:2px}
+.net{background:#05070a;border:1px solid rgba(52,211,153,.25);border-radius:14px;padding:6px 6px 4px}
+.net-svg{width:100%;height:auto;display:block}
+.net-note{font-size:10px;color:var(--dim);margin:2px 6px 6px;line-height:1.5}
