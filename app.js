@@ -148,6 +148,17 @@ function rowHTML(r) {
 }
 
 
+const agoLabel = (iso) => {
+  if (!iso) return '';
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!isFinite(ms) || ms < 0) return '';
+  const m = Math.round(ms / 60000);
+  if (m < 60) return 'آخر بوست من ' + ARD(m) + ' دقيقة';
+  const h = Math.round(m / 60);
+  if (h < 24) return 'آخر بوست من ' + ARD(h) + ' ساعة';
+  const d = Math.round(h / 24);
+  return 'آخر بوست من ' + ARD(d) + ' يوم';
+};
 const NET_COL = { green: '#34d399', amber: '#fbbf24', grey: '#8b949e', missing: '#3a4450' };
 function netHTML() {
   const N = state.net;
@@ -176,7 +187,7 @@ function netHTML() {
     const c = NET_COL[n.status] || NET_COL.grey;
     const dash = n.missing ? 'stroke-dasharray="3 3"' : '';
     const lbl = n.missing ? `<text x="${x}" y="${y + 24}" text-anchor="middle" font-size="8" fill="#8b949e">${esc(n.name)}</text>` : `<text x="${x}" y="${y + 22}" text-anchor="middle" font-size="8.5" fill="#c9d1d9">${esc(n.name)}</text>
-      <text x="${x}" y="${y + 32}" text-anchor="middle" font-size="7.5" fill="#8b949e">${esc(n.val)}</text>`;
+      <text x="${x}" y="${y + 32}" text-anchor="middle" font-size="8" fill="#8b949e">${esc(n.val)}${n.unit ? ' ' + esc(n.unit) : ''}</text>`;
     nodes += `<g data-net="${n.id}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="13" fill="rgba(10,14,19,.9)" stroke="${c}" stroke-width="${n.missing ? 1 : 1.8}" ${dash}/>
       ${n.status === 'green' ? `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#34d399" stroke-width="1.4" opacity=".8"><animate attributeName="r" values="13;22" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".65;0" dur="2.2s" repeatCount="indefinite"/></circle>` : ''}
       <circle cx="${x}" cy="${y}" r="${n.missing ? 3 : 4.5}" fill="${c}" opacity="${n.missing ? .5 : .95}">
@@ -189,7 +200,8 @@ function netHTML() {
     return `<div class="kpi"><b>${dv}</b>${delta}<span>${esc(k.label)}</span><i>${esc(k.unit || '')} · ${esc(k.read || '')}</i></div>`;
   }).join('');
   const sel = N.nodes.filter((n) => n.id === state.netSel)[0];
-  const selLine = sel ? `<p class="net-sel"><b>${esc(sel.name)}</b> · ${esc(sel.handle)} · ${esc(sel.val)} ${esc(sel.unit)} · ${esc(sel.last)}</p>` : `<p class="net-sel">${esc(t('netTap'))}</p>`;
+  const bits = sel ? [esc(sel.name), esc(sel.handle), (esc(sel.val) + (sel.unit ? ' ' + esc(sel.unit) : '')), (sel.posts ? esc(sel.posts) : ''), agoLabel(sel.lastISO), (sel.lastLabel ? esc(sel.lastLabel) : ''), ('قراءة ' + esc(sel.read || ''))].filter(Boolean) : [];
+  const selLine = sel ? `<p class="net-sel"><b>${bits[0]}</b> · ${bits.slice(1).join(' · ')}</p>` : `<p class="net-sel">${esc(t('netTap'))}</p>`;
   return `<div class="kpis">${kpis}</div>
   <div class="net">
     <svg class="net-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${edges}${parts}${nodes}</svg>
