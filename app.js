@@ -205,38 +205,41 @@ function trendHTML() {
   const from = new Date(T.from + 'T00:00:00Z').getTime();
   const to = new Date(T.to + 'T00:00:00Z').getTime();
   const span = Math.max(1, Math.round((to - from) / dayMs));
-  const known = {};
-  T.subs.forEach((p) => { known[p.d] = p; });
-  const vals = T.subs.map((p) => p.v);
-  const min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
-  const pad = Math.max(1, Math.round((max - min) * 0.25));
-  const lo = min - pad, hi = max + pad;
-  const W = 320, H = 110, px = 6, py = 10;
-  const x = (d) => px + (Math.round((new Date(d + 'T00:00:00Z').getTime() - from) / dayMs) / span) * (W - px * 2);
-  const y = (v) => py + (1 - (v - lo) / (hi - lo)) * (H - py * 2);
-  let segs = '', dots = '';
-  for (let i = 0; i < span; i++) {
-    const d1 = new Date(from + i * dayMs).toISOString().slice(0, 10);
-    const d2 = new Date(from + (i + 1) * dayMs).toISOString().slice(0, 10);
-    if (known[d1] && known[d2]) segs += `<line x1="${x(d1)}" y1="${y(known[d1].v)}" x2="${x(d2)}" y2="${y(known[d2].v)}" stroke="#34d399" stroke-width="2.2" stroke-linecap="round"/>`;
-  }
-  for (let i = 1; i < T.subs.length; i++) {
-    const p1 = T.subs[i - 1], p2 = T.subs[i];
-    const gapDays = Math.round((new Date(p2.d + 'T00:00:00Z').getTime() - new Date(p1.d + 'T00:00:00Z').getTime()) / dayMs);
-    if (gapDays > 1) segs += `<line x1="${x(p1.d)}" y1="${y(p1.v)}" x2="${x(p2.d)}" y2="${y(p2.v)}" stroke="rgba(52,211,153,.45)" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round"/>`;
-  }
-  T.subs.forEach((p) => { dots += `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="3" fill="#34d399"/>`; });
+  const W = 320, H = 128, px = 10, py = 26;
+  const sx = (d) => px + (Math.round((new Date(d + 'T00:00:00Z').getTime() - from) / dayMs) / span) * (W - px * 2);
+  const mk = (arr) => {
+    const vs = arr.map((p) => p.v);
+    const lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    const pad = Math.max(1, (hi - lo) * 0.18);
+    return (v) => py + (1 - (v - (lo - pad)) / ((hi + pad) - (lo - pad))) * (H - py * 2);
+  };
+  const sy = mk(T.subs);
+  const vy = T.views && T.views.length ? mk(T.views) : null;
+  const path = (arr, f) => arr.map((p, i) => (i ? 'L' : 'M') + sx(p.d).toFixed(1) + ',' + f(p.v).toFixed(1)).join(' ');
+  let viewsLine = '';
+  if (vy) viewsLine = `<path d="${path(T.views, vy)}" fill="none" stroke="rgba(147,197,253,.45)" stroke-width="1.1" stroke-linejoin="round"/>`;
+  const subPath = path(T.subs, sy);
+  let dots = '';
+  T.subs.forEach((p) => { dots += `<circle cx="${sx(p.d).toFixed(1)}" cy="${sy(p.v).toFixed(1)}" r="2.4" fill="#34d399"/>`; });
   const last = T.subs[T.subs.length - 1];
   const prev = T.subs.length > 1 ? T.subs[T.subs.length - 2] : null;
   const delta = prev ? last.v - prev.v : 0;
   const up = delta >= 0;
   const col = up ? '#34d399' : '#f87171';
-  const arrow = up ? '▲' : '▼';
+  const lx = sx(last.d), ly = sy(last.v);
   return `<div class="trend">
     <p class="trend-h">${esc(T.title || '')}</p>
     <div class="trend-big"><b style="color:${col}">${ARD(last.v)}</b><span>${esc(t('trendSubs'))}</span>
-      <em style="color:${col}">${arrow} ${ARD(Math.abs(delta))} ${esc(t('trendVs'))}</em></div>
-    <svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${segs}${dots}</svg>
+      <em style="color:${col}">${up ? '▲' : '▼'} ${ARD(Math.abs(delta))} ${esc(t('trendVs'))}</em></div>
+    <svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      ${viewsLine}
+      <path class="drawline" d="${subPath}" fill="none" stroke="#34d399" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}
+      <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.6" fill="${col}"/>
+      <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.6" fill="none" stroke="${col}" stroke-width="1.2" opacity=".8"><animate attributeName="r" values="3.6;9" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.2s" repeatCount="indefinite"/></circle>
+      <text x="${Math.min(lx, W - 26).toFixed(1)}" y="${Math.max(ly - 9, 11).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="${col}">${ARD(last.v)}</text>
+    </svg>
+    <p class="trend-legend"><i class="lg-sub"></i>${esc(t('trendSubs'))} <i class="lg-view"></i>${esc(t('trendViews'))}</p>
     <p class="trend-note">${esc(T.note || '')} · ${esc(t('trendRead'))} ${esc(T.updated || '')}</p>
   </div>`;
 }
