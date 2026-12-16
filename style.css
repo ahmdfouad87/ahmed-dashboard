@@ -153,3 +153,6 @@ h2.sec .cnt{color:var(--dim);font-weight:600;font-size:12px}
 .net{background:#05070a;border:1px solid rgba(52,211,153,.25);border-radius:14px;padding:6px 6px 4px}
 .net-svg{width:100%;height:auto;display:block}
 .net-note{font-size:10px;color:var(--dim);margin:2px 6px 6px;line-height:1.5}
+
+.net-sel{font-size:11px;color:#c9d1d9;margin:4px 6px 0;line-height:1.5;min-height:16px}
+.net-sel b{color:#34d399}
