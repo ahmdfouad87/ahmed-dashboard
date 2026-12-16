@@ -156,3 +156,10 @@ h2.sec .cnt{color:var(--dim);font-weight:600;font-size:12px}
 
 .net-sel{font-size:11px;color:#c9d1d9;margin:4px 6px 0;line-height:1.5;min-height:16px}
 .net-sel b{color:#34d399}
+
+.drawline{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1.8s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.trend-legend{font-size:9.5px;color:var(--dim);margin:2px 0 0;display:flex;align-items:center;gap:4px}
+.trend-legend i{display:inline-block;width:12px;height:2px;border-radius:2px;margin-inline-start:6px}
+.trend-legend i.lg-sub{background:#34d399;height:3px}
+.trend-legend i.lg-view{background:rgba(147,197,253,.55)}
