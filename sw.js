@@ -1,4 +1,4 @@
-const CACHE = 'ahmed-dash-v148';
+const CACHE = 'ahmed-dash-v149';
 const SHELL = ['./', './index.html', './style.css', './strings.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', (e) => {
